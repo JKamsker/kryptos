@@ -9,6 +9,7 @@ A .NET core tool for cryptography.
 - [Features](#features)
 - [Installation](#installation)
 - [Usage](#usage)
+- [CLI Reference](#cli-reference)
 - [Examples](#examples)
 - [Contributing](#contributing)
 - [License](#license)
@@ -52,6 +53,10 @@ dotnet tool update --global Kryptos
 ```
 kryptos --help
 ```
+
+## CLI Reference
+
+The generated command reference is available in [docs/cli](docs/cli/README.md).
 
 ## Examples
 

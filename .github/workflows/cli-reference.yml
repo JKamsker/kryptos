@@ -1,0 +1,48 @@
+name: CLI Reference
+
+on:
+  push:
+    branches: [ main, vnext, inspectra-cli-docs ]
+  pull_request:
+    branches: [ main, vnext ]
+  workflow_dispatch:
+
+jobs:
+  generate:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore Kryptos/Kryptos.sln --source https://api.nuget.org/v3/index.json
+
+      - name: Build
+        run: dotnet build Kryptos/Kryptos.sln --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test Kryptos/Kryptos.sln --no-restore --verbosity normal
+
+      - name: Install InSpectra
+        shell: pwsh
+        run: |
+          dotnet tool update --global InSpectra.Gen --version 0.0.164 --add-source https://api.nuget.org/v3/index.json
+          $toolPath = Join-Path $env:USERPROFILE ".dotnet\tools"
+          Add-Content -Path $env:GITHUB_PATH -Value $toolPath
+
+      - name: Generate CLI reference
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path .inspectra | Out-Null
+          inspectra generate dotnet Kryptos/Kryptos/Kryptos.csproj --configuration Release --framework net5.0 --opencli-mode help --command kryptos --out .inspectra/opencli.json --overwrite
+          inspectra render file markdown .inspectra/opencli.json --layout single --out docs/cli/README.md --title "kryptos CLI" --command-prefix kryptos --overwrite
+          (Get-Content docs/cli/README.md) -replace '^- Version: .+$', '- Version: generated from source' | Set-Content docs/cli/README.md
+
+      - name: Verify generated docs are current
+        run: git diff --exit-code -- docs/cli
